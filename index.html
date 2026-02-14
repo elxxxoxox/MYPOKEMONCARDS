@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mega Dream ex - Ultimate Interactive Edition</title>
+    <style>
+        :root { --bg-color: #08080a; --accent-gold: #f1c40f; }
+        
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 50%, #1a1a2e 0%, var(--bg-color) 80%),
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            color: #e0e0e0; margin: 0; font-family: 'Pretendard', sans-serif; overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        header {
+            padding: 20px 10px; background: rgba(0,0,0,0.85); backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(255, 215, 0, 0.1);
+            display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+        }
+        
+        #main-title { margin: 0; font-size: 1.6rem; letter-spacing: 5px; color: var(--accent-gold); transition: 0.5s; }
+        #sub-title { margin: 5px 0 0; font-size: 0.7rem; letter-spacing: 2px; color: #666; transition: 0.5s; }
+
+        .series-menu {
+            display: flex; gap: 10px; margin-top: 15px; padding: 6px;
+            background: rgba(255,255,255,0.03); border-radius: 50px; border: 1px solid rgba(255,215,0,0.1);
+            overflow-x: auto; max-width: 90%;
+        }
+        .menu-item {
+            padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 0.8rem;
+            transition: all 0.3s ease; color: #777; font-weight: bold; white-space: nowrap;
+        }
+        .menu-item.active { color: #000; background: var(--accent-gold); box-shadow: 0 0 15px rgba(241, 196, 15, 0.3); }
+
+        /* 💰 운세 섹션 */
+        .fortune-section {
+            display: flex; flex-direction: column; align-items: center; padding: 15px;
+            background: rgba(255, 215, 0, 0.02); border-bottom: 1px solid rgba(255, 215, 0, 0.1);
+        }
+        .coin-container { width: 55px; height: 55px; perspective: 1000px; margin-bottom: 8px; }
+        .coin { 
+            width: 100%; height: 100%; position: relative; 
+            transform-style: preserve-3d; transition: transform 3s cubic-bezier(0.15, 0, 0.15, 1);
+        }
+        .side { position: absolute; width: 100%; height: 100%; border-radius: 50%; backface-visibility: hidden; border: 2px solid #f39c12; overflow: hidden; }
+        .side img { width: 100%; height: 100%; object-fit: cover; }
+        .back { transform: rotateY(180deg); }
+        #flip-btn { background: transparent; border: 1px solid var(--accent-gold); color: var(--accent-gold); padding: 4px 12px; border-radius: 15px; cursor: pointer; font-size: 0.75rem; font-weight: bold; }
+        #fortune-text { margin-top: 6px; font-size: 0.8rem; transition: 0.5s; opacity: 0; min-height: 1rem; }
+        #fortune-text.show { opacity: 1; color: var(--accent-gold); }
+
+        /* 🃏 그리드 및 카드 */
+        .grid {
+            display: grid; grid-template-columns: repeat(auto-fit, 160px); gap: 20px;
+            padding: 25px; height: calc(100vh - 380px); overflow-y: auto; 
+            perspective: 1200px; justify-content: center; align-content: start;
+        }
+        .card-container { width: 160px; height: 224px; cursor: pointer; perspective: 1000px; position: relative; }
+        .card { width: 100%; height: 100%; border-radius: 12px; position: relative; transform-style: preserve-3d; transition: transform 0.1s ease-out; }
+        .card img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+        
+        .shine { 
+            position: absolute; inset: 0; border-radius: 12px; z-index: 10; 
+            pointer-events: none; 
+            background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(255,255,255,0.3) 0%, transparent 60%);
+        }
+
+        /* ✨ 흰색 별빛 */
+        .star {
+            position: absolute; background: #ffffff;
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+            z-index: 20; pointer-events: none; opacity: 0;
+            filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.8));
+        }
+        @keyframes star-twinkle {
+            0% { transform: scale(0) rotate(0deg); opacity: 0; }
+            50% { transform: scale(1.1) rotate(180deg); opacity: 1; }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        /* 🖼️ 모달 */
+        .modal { 
+            display: none; position: fixed; z-index: 1000; inset: 0; 
+            background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(12px);
+            flex-direction: column; justify-content: center; align-items: center; 
+            opacity: 0; transition: opacity 0.4s ease; perspective: 2000px;
+        }
+        .modal.active { opacity: 1; }
+        .modal-scene { width: 85vw; max-width: 340px; aspect-ratio: 1/1.4; transform-style: preserve-3d; transition: transform 0.1s ease-out; position: relative; }
+        .modal-card-face { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; transform-style: preserve-3d; box-shadow: 0 30px 60px rgba(0,0,0,0.8); }
+        .modal-card-face img { width: 100%; height: 100%; object-fit: fill; }
+        .exit-guide { margin-top: 30px; color: rgba(255,255,255,0.3); font-size: 0.8rem; letter-spacing: 2px; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 id="main-title">ALL SERIES</h1>
+        <p id="sub-title">TOTAL COLLECTION</p>
+        <div class="series-menu">
+            <div class="menu-item active" onclick="filterSeries('all', 'ALL SERIES', 'TOTAL COLLECTION')">ALL</div>
+            <div class="menu-item" onclick="filterSeries('mega', 'MEGA DREAM EX', 'HI-CLASS COLLECTOR')">MEGA DREAM</div>
+            <div class="menu-item" onclick="filterSeries('vmax', 'VMAX CLIMAX', 'HIGHEST RARITY')">VMAX</div>
+        </div>
+    </header>
+
+    <div class="fortune-section">
+        <div class="coin-container">
+            <div id="coin" class="coin">
+                <div class="side front"><img src="coin.png"></div>
+                <div class="side back"><img src="coin.png"></div>
+            </div>
+        </div>
+        <button id="flip-btn">LUCKY COIN</button>
+        <p id="fortune-text">운세를 점쳐보세요!</p>
+    </div>
+
+    <div id="pokedex" class="grid"></div>
+
+    <div id="card-modal" class="modal">
+        <div class="modal-scene" id="modal-scene">
+            <div class="modal-card-face" id="modal-front-container">
+                <div class="shine"></div>
+                <img id="modal-img-front" src="">
+            </div>
+        </div>
+        <div class="exit-guide">CLICK OR TAP TO EXIT</div>
+    </div>
+
+    <script>
+        const pokedex = document.getElementById('pokedex');
+        const modal = document.getElementById('card-modal');
+        const scene = document.getElementById('modal-scene');
+        const modalFront = document.getElementById('modal-front-container');
+        const frontImg = document.getElementById('modal-img-front');
+        const mainTitle = document.getElementById('main-title');
+        const subTitle = document.getElementById('sub-title');
+
+        const cardDatabase = [
+            { name: "card1.png", type: "normal", series: "mega" },
+            { name: "card2.png", type: "normal", series: "mega" },
+            { name: "card3.png", type: "ex", series: "mega" }
+        ];
+
+        function createStars(target, count = 20) {
+            target.querySelectorAll('.star').forEach(s => s.remove());
+            for (let i = 0; i < count; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 7 + 4;
+                star.style.width = `${size}px`; star.style.height = `${size}px`;
+                star.style.left = `${Math.random() * 88 + 6}%`;
+                star.style.top = `${Math.random() * 88 + 6}%`;
+                star.style.animation = `star-twinkle ${Math.random() * 1.5 + 1}s infinite ease-in-out`;
+                star.style.animationDelay = `${Math.random() * 4}s`;
+                target.appendChild(star);
+            }
+        }
+
+        // 📱 통합 이동 핸들러 (PC 마우스 & 모바일 터치)
+        function handleMove(e, element, shineEl, isModal = false) {
+            const rect = element.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const rx = ((y / rect.height) - 0.5) * -30;
+            const ry = ((x / rect.width) - 0.5) * 30;
+            
+            element.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateZ(${isModal ? '60px' : '20px'})`;
+            shineEl.style.setProperty('--x', `${(x / rect.width) * 100}%`);
+            shineEl.style.setProperty('--y', `${(y / rect.height) * 100}%`);
+        }
+
+        function renderCards(filter = 'all') {
+            pokedex.innerHTML = '';
+            const filtered = filter === 'all' ? cardDatabase : cardDatabase.filter(c => c.series === filter);
+            filtered.forEach(cardData => {
+                const wrap = document.createElement('div');
+                wrap.className = 'card-container';
+                wrap.innerHTML = `<div class="card"><div class="shine"></div><img src="${cardData.name}"></div>`;
+                const card = wrap.querySelector('.card');
+                const shine = wrap.querySelector('.shine');
+
+                if(cardData.type === 'ex') createStars(card);
+
+                wrap.onmousemove = (e) => handleMove(e, card, shine);
+                wrap.onmouseleave = () => card.style.transform = `rotateX(0deg) rotateY(0deg)`;
+                
+                wrap.onclick = () => {
+                    frontImg.src = cardData.name;
+                    if(cardData.type === 'ex') createStars(modalFront, 30);
+                    else modalFront.querySelectorAll('.star').forEach(s => s.remove());
+                    modal.style.display = 'flex';
+                    setTimeout(() => modal.classList.add('active'), 10);
+                };
+                pokedex.appendChild(wrap);
+            });
+        }
+
+        // 모달 전용 이벤트 (터치 & 마우스)
+        const modalShine = modalFront.querySelector('.shine');
+        const onModalMove = (e) => {
+            if (!modal.classList.contains('active')) return;
+            if (e.touches) e.preventDefault(); // 모바일 스크롤 방지
+            handleMove(e, scene, modalShine, true);
+        };
+
+        modal.addEventListener('mousemove', onModalMove);
+        modal.addEventListener('touchmove', onModalMove, { passive: false });
+
+        modal.onclick = () => {
+            modal.classList.remove('active');
+            setTimeout(() => { modal.style.display = 'none'; scene.style.transform = `rotateX(0deg) rotateY(0deg)`; }, 400);
+        };
+
+        function filterSeries(seriesName, mainTxt, subTxt) {
+            document.querySelectorAll('.menu-item').forEach(btn => btn.classList.remove('active'));
+            if(event) event.target.classList.add('active');
+            pokedex.style.opacity = '0';
+            setTimeout(() => {
+                mainTitle.innerText = mainTxt; subTitle.innerText = subTxt;
+                renderCards(seriesName); pokedex.style.opacity = '1';
+            }, 300);
+        }
+
+        // 운세 코인 로직
+        const fortuneMessages = ["✨ 대박!", "🌟 행운!", "💫 평범", "🌑 조심"];
+        let currentY = 0;
+        document.getElementById('flip-btn').onclick = () => {
+            const coin = document.getElementById('coin');
+            const txt = document.getElementById('fortune-text');
+            currentY += (10 * 360) + (Math.random() > 0.5 ? 0 : 180);
+            coin.style.transform = `rotateY(${currentY}deg)`;
+            txt.classList.remove('show');
+            setTimeout(() => {
+                txt.innerText = fortuneMessages[Math.floor(Math.random()*fortuneMessages.length)];
+                txt.classList.add('show');
+            }, 3000);
+        };
+
+        window.onload = () => renderCards();
+    </script>
+</body>
+</html>
